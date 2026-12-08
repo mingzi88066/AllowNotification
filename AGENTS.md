@@ -32,8 +32,8 @@ App 跟踪（要求 App 不跟踪）。
   - 通知：`UNSAuthorizationAlertController` 系列记录待处理的 App，弹窗出现时按“允许”。
   - 权限弹窗：`UIAlertController -viewDidAppear:`，按标题区分：
     - `使用无线数据` / `Wireless Data` → 第一个按钮（无线局域网与蜂窝网络）
-    - 其它（位置、照片、相机…，`TitleNamesPermission()`）→ 三按钮取中间（使用App时允许 / 允许完全访问），
-      两按钮取默认（好/允许）
+    - 其它（位置、照片、相机、本地网络…，`TitleNamesPermission()`）→ 三按钮取中间
+      （使用App时允许 / 允许完全访问），两按钮取默认（好 / 允许）
   - 跟踪：App 内钩 `+[ATTrackingManager requestTrackingAuthorizationWithCompletionHandler:]`，
     直接回调 2（denied），弹窗不出现。
 - `Sources/ApelinBootstrap.h`：roothide/rootless 的引导根解析，别写死路径。

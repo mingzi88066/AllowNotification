@@ -149,6 +149,7 @@ static BOOL TitleNamesPermission(NSString *title) {
     dispatch_once(&once, ^{
         keywords = @[
             @"想访问", @"Would Like to Access",
+            @"想要查找", @"想要连接", @"Local Network", @"本地网络",
             @"你的位置", @"your location",
             @"照片", @"Photos", @"Photo Library",
         ];
