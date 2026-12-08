@@ -1,0 +1,13 @@
+{
+  "schemaVersion": 1,
+  "projectID": "4a3baa54-988c-43f8-9484-16a9f8ef9763",
+  "kind": "workspace",
+  "buildSystem": "external",
+  "displayName": "自动允许通知",
+  "autoName": false,
+  "external": {
+    "script": "apelin/build.sh",
+    "interpreter": "sh",
+    "arguments": []
+  }
+}
