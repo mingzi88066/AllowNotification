@@ -159,6 +159,19 @@ static BOOL TitleNamesPermission(NSString *title) {
     return NO;
 }
 
+// “允许“App”使用无线数据？” has three buttons and the *first* grants both:
+//   无线局域网与蜂窝网络 / 仅限无线局域网 / 不允许
+// so it is told apart from the location and photo prompts, whose grant button is
+// the middle one.
+static BOOL IsWirelessDataPrompt(UIAlertController *alert) {
+    NSString *title = alert.title;
+    if (title.length == 0) return NO;
+    if ([alert actions].count != 3) return NO;
+    return [title localizedCaseInsensitiveContainsString:@"无线数据"] ||
+           [title localizedCaseInsensitiveContainsString:@"Wireless Data"] ||
+           [title localizedCaseInsensitiveContainsString:@"Cellular Data"];
+}
+
 static id GrantActionOf(UIAlertController *alert) {
     NSArray *actions = [alert actions];
     if (actions.count == 3) {
@@ -180,6 +193,15 @@ static void HookedViewDidAppear(id self, SEL _cmd, BOOL animated) {
     if (gOriginalViewDidAppear != NULL) gOriginalViewDidAppear(self, _cmd, animated);
     if (![self isKindOfClass:[UIAlertController class]]) return;
     UIAlertController *alert = (UIAlertController *)self;
+
+    if (IsWirelessDataPrompt(alert)) {
+        id action = [alert actions].firstObject;
+        os_log(TweakLog(), "wireless data prompt “%{public}s”: pressing %{public}s",
+               alert.title.UTF8String ?: "",
+               action != nil ? [[(UIAlertAction *)action title] UTF8String] : "(none)");
+        DismissWith(alert, action);
+        return;
+    }
 
     if (TitleNamesPermission(alert.title)) {
         id action = GrantActionOf(alert);

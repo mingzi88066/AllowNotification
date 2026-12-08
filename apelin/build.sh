@@ -56,7 +56,7 @@ fi
 # --- the tweak ---
 PKG_ID="com.mingzi88066.allownotification"
 PKG_NAME="AllowNotification"
-VERSION="1.0.1"
+VERSION="1.0.2"
 
 case "$APELIN_BOOTSTRAP" in
   roothide) BOOTDEF="-DAPELIN_BOOTSTRAP_ROOTHIDE=1" ;;
