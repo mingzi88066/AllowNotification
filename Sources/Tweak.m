@@ -136,33 +136,39 @@ static id AllowActionOf(UIAlertController *alert) {
     return lastDefault;
 }
 
-// The location prompt has three buttons — 允许一次 / 使用App时允许 / 不允许 —
-// and the middle one means “while using the app”. It is identified by its shape
-// and its title, not by the language the buttons are written in.
-static BOOL IsLocationPrompt(UIAlertController *alert) {
-    if ([alert actions].count != 3) return NO;
-    NSString *title = alert.title;
+// The permission prompts SpringBoard puts up, and the button that grants:
+//   位置  允许一次 / 使用App时允许 / 不允许          → middle
+//   照片  限制访问… / 允许完全访问 / 不允许          → middle
+//   相机  “App”想访问你的相机: 不允许 / 好           → last default (allow)
+// The title is what tells them from an unrelated system alert, so the rules do
+// not depend on the language being Chinese.
+static BOOL TitleNamesPermission(NSString *title) {
     if (title.length == 0) return NO;
-    return [title localizedCaseInsensitiveContainsString:@"位置"] ||
-           [title localizedCaseInsensitiveContainsString:@"location"];
+    static NSArray<NSString *> *keywords;
+    static dispatch_once_t once;
+    dispatch_once(&once, ^{
+        keywords = @[
+            @"想访问", @"Would Like to Access",
+            @"你的位置", @"your location",
+            @"照片", @"Photos", @"Photo Library",
+        ];
+    });
+    for (NSString *keyword in keywords) {
+        if ([title localizedCaseInsensitiveContainsString:keyword]) return YES;
+    }
+    return NO;
 }
 
-// Every other TCC prompt — ““App”想访问你的相机” and its siblings — has two
-// buttons, 不允许 on the left and 好 / 允许 on the right. Its title is the way
-// to tell it from an unrelated system alert.
-static BOOL IsAccessPrompt(UIAlertController *alert) {
-    NSString *title = alert.title;
-    if (title.length == 0) return NO;
-    if ([alert actions].count != 2) return NO;
-    return [title localizedCaseInsensitiveContainsString:@"想访问"] ||
-           [title localizedCaseInsensitiveContainsString:@"Would Like to Access"];
-}
-
-static id LocationActionOf(UIAlertController *alert) {
+static id GrantActionOf(UIAlertController *alert) {
     NSArray *actions = [alert actions];
-    if (actions.count < 2) return nil;
-    id middle = actions[1];
-    return [middle isKindOfClass:[UIAlertAction class]] ? middle : nil;
+    if (actions.count == 3) {
+        // 允许完全访问 / 使用App时允许 sits in the middle, between the partial
+        // and the deny button.
+        id middle = actions[1];
+        return [middle isKindOfClass:[UIAlertAction class]] ? middle : nil;
+    }
+    // Two buttons: the affirmative one is the default style (好 / 允许).
+    return AllowActionOf(alert);
 }
 
 static void DismissWith(UIAlertController *alert, id action) {
@@ -175,17 +181,9 @@ static void HookedViewDidAppear(id self, SEL _cmd, BOOL animated) {
     if (![self isKindOfClass:[UIAlertController class]]) return;
     UIAlertController *alert = (UIAlertController *)self;
 
-    if (IsLocationPrompt(alert)) {
-        id action = LocationActionOf(alert);
-        os_log(TweakLog(), "location prompt: pressing %{public}s",
-               action != nil ? [[(UIAlertAction *)action title] UTF8String] : "(none)");
-        DismissWith(alert, action);
-        return;
-    }
-
-    if (IsAccessPrompt(alert)) {
-        id action = AllowActionOf(alert);
-        os_log(TweakLog(), "access prompt “%{public}s”: pressing %{public}s",
+    if (TitleNamesPermission(alert.title)) {
+        id action = GrantActionOf(alert);
+        os_log(TweakLog(), "permission prompt “%{public}s”: pressing %{public}s",
                alert.title.UTF8String ?: "",
                action != nil ? [[(UIAlertAction *)action title] UTF8String] : "(none)");
         DismissWith(alert, action);
